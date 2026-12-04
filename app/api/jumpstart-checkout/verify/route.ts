@@ -139,7 +139,7 @@ export async function POST(request: Request) {
     const alreadyProcessed = enrollResults.length > 0 && enrollResults.every((r) => r.ok && r.alreadyEnrolled);
 
     // Fetch cohort details for Zoom link and time
-    let cohortData: { session_time?: string; zoom_link?: string; start_date?: string; title?: string; session_dates?: string[] | null } = {};
+    let cohortData: { session_time?: string; zoom_link?: string; start_date?: string; title?: string; session_dates?: string[] | null; calendar_event_id?: string | null } = {};
     if (cohortId) {
       try {
         const cohortRes = await fetch(`${CRM_URL}/api/training-cohorts?status=open`);
@@ -156,10 +156,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, alreadyVerified: true, details });
     }
 
-    // Generate .ics calendar invite if we have cohort details
-    // Recurring 4 weeks — same Zoom link for all sessions
+    // Generate .ics calendar invite ONLY when the cohort has no canonical
+    // Google Calendar event to add the enrollee to. When one exists, the
+    // CRM's enroll endpoint adds them as an attendee and Google sends the
+    // real invite — attaching an .ics here is redundant for them AND, via
+    // the tristan@ BCC below, Gmail auto-imports it as a NEW duplicate
+    // recurring event on Tristan's calendar, one per enrollment (Tristan
+    // 12/04/2026: three stacked "GovTraining Jumpstart" blocks at 2 PM).
     let icsContent = "";
-    if (cohortData.start_date && cohortData.session_time) {
+    if (cohortData.start_date && cohortData.session_time && !cohortData.calendar_event_id) {
       icsContent = generateICS({
         title: `GovTraining Jumpstart! — ${cohortData.title || "Training Session"}`,
         description: `Your GovTraining Jumpstart! session. 4 weekly sessions.\\nCompany: ${company}\\n${cohortData.zoom_link ? `Join Zoom (same link for all 4 weeks): ${cohortData.zoom_link}` : "Zoom link will be sent separately."}`,
@@ -269,7 +274,7 @@ export async function POST(request: Request) {
 
                 <h3 style="margin-top:24px;">What Happens Next:</h3>
                 <ol style="color:#333;line-height:1.8;">
-                  ${cohortData.zoom_link ? `<li>Your Zoom link is above — <strong>add the calendar invite</strong> attached to this email.</li>` : `<li>We'll contact you within <strong>24 hours</strong> to confirm your cohort dates and send your Zoom link.</li>`}
+                  ${cohortData.zoom_link ? `<li>Your Zoom link is above — <strong>same link for all 4 sessions</strong>.</li>` : `<li>We'll contact you within <strong>24 hours</strong> to confirm your cohort dates and send your Zoom link.</li>`}
                   <li>Sessions are <strong>1 hour each week for 4 consecutive weeks</strong>.</li>
                   <li>You'll also receive a Google Calendar invite from Tristan — accept it to lock everything into your calendar.</li>
                 </ol>
@@ -337,7 +342,7 @@ export async function POST(request: Request) {
               ${enrollNoteHtml}
               <hr/>
               <p style="color:#888;font-size:12px;">Stripe Session: ${h(sessionId)}</p>
-              <p style="color:#888;font-size:12px;">Every attendee has been emailed the Zoom link and .ics calendar invite. Google Calendar attendee-add fires per enrollee.</p>
+              <p style="color:#888;font-size:12px;">Every attendee has been emailed the Zoom link; they get their calendar invite as attendees on the cohort Google event (.ics attached only if the cohort has no calendar event).</p>
             `,
           }),
         });
