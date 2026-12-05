@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { identifyVisitor, trackEvent } from "@/lib/analytics";
 import Image from "next/image";
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
@@ -403,7 +404,11 @@ function EnrollForm() {
         }),
       });
       const result = await res.json();
+      // PostHog: stitch the buyer + record checkout intent (audit gaps 4+7).
+      identifyVisitor(data.get("email"), { company: String(data.get("company") || "") });
       if (result.url) {
+        // Only when Stripe actually handed back a session (not on sold-out / error).
+        trackEvent("begin_checkout", { program: "jumpstart", attendees: attendeeCount });
         window.location.href = result.url;
       } else {
         setStatus("error");

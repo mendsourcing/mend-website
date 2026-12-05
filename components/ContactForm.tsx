@@ -50,7 +50,7 @@ export default function ContactForm() {
 
       if (res.ok) {
         setStatus("sent");
-        trackLead("contact");
+        trackLead("contact", { company: String(data.get("company") || "") }, data.get("email"));
         form.reset();
       } else {
         setStatus("error");

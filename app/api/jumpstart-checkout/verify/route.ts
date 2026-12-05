@@ -95,9 +95,17 @@ export async function POST(request: Request) {
       { firstName, lastName, email },
       ...additionalAttendees,
     ];
-    // Split the paid amount across attendees for the CRM audit trail:
-    // first seat gets $500-worth, extras get $250-worth each.
-    const perAttendeeCents = (i: number) => (i === 0 ? 50000 : 25000);
+    // Split what Stripe ACTUALLY charged across attendees, weighted like
+    // list price (first seat $500, extras $250). A promo code scales every
+    // seat down proportionally instead of recording list-price revenue
+    // that was never collected; the payer absorbs rounding so the seats
+    // sum exactly to amount_total (feeds CRM amount_paid + PostHog
+    // training_purchase — 12/05/2026 review).
+    const listCents = allAttendees.map((_, i) => (i === 0 ? 50000 : 25000));
+    const listTotal = listCents.reduce((a, b) => a + b, 0);
+    const scaled = listCents.map((c) => (listTotal > 0 ? Math.floor((c * totalAmountCents) / listTotal) : 0));
+    scaled[0] += totalAmountCents - scaled.reduce((a, b) => a + b, 0);
+    const perAttendeeCents = (i: number) => scaled[i] ?? 0;
 
     // Enroll every attendee against the cohort. We suffix stripe_session_id
     // with the attendee index so the CRM's dedupe (which is keyed on

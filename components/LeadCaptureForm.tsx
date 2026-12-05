@@ -48,7 +48,7 @@ export default function LeadCaptureForm({ tag, source, potential, cta = "Send Me
       if (!res.ok) throw new Error(j.error || "failed");
       setDownload(j.download || null);
       setStatus("sent");
-      trackLead(FORM_LABEL[source] || source, { tag, source, potential });
+      trackLead(FORM_LABEL[source] || source, { tag, source, potential, company }, email);
     } catch {
       setStatus("error");
     }
