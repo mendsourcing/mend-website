@@ -5,7 +5,7 @@ import { readChunked, escapeHtml as h } from "@/lib/stripeMeta";
 
 export const dynamic = "force-dynamic";
 
-const CRM_URL = process.env.CRM_URL || "https://services.mendsourcing.com";
+import { CRM_URL, crmHeaders } from "@/lib/crm";
 
 interface AdditionalAttendee { firstName: string; lastName?: string; email: string; }
 
@@ -130,7 +130,7 @@ export async function POST(request: Request) {
         try {
           const enrollRes = await fetch(`${CRM_URL}/api/training-cohorts/enroll`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: crmHeaders(),
             body: JSON.stringify(enrollBody),
           });
           if (!enrollRes.ok) throw new Error(`HTTP ${enrollRes.status}`);
@@ -150,7 +150,10 @@ export async function POST(request: Request) {
     let cohortData: { session_time?: string; zoom_link?: string; start_date?: string; title?: string; session_dates?: string[] | null; calendar_event_id?: string | null } = {};
     if (cohortId) {
       try {
-        const cohortRes = await fetch(`${CRM_URL}/api/training-cohorts?status=open`);
+        // With the website secret the CRM returns every cohort (even one
+        // hidden or closed after this payment) plus zoom_link and
+        // calendar_event_id. Without it, only public fields come back.
+        const cohortRes = await fetch(`${CRM_URL}/api/training-cohorts`, { headers: crmHeaders() });
         const allCohorts = await cohortRes.json();
         if (Array.isArray(allCohorts)) {
           cohortData = allCohorts.find((c: { id: number }) => c.id === parseInt(cohortId)) || {};
@@ -172,7 +175,10 @@ export async function POST(request: Request) {
     // recurring event on Tristan's calendar, one per enrollment (Tristan
     // 12/04/2026: three stacked "GovTraining Jumpstart" blocks at 2 PM).
     let icsContent = "";
-    if (cohortData.start_date && cohortData.session_time && !cohortData.calendar_event_id) {
+    // Only when the CRM actually sent calendar_event_id (secret-authenticated
+    // read). If the key is missing we cannot tell, so no .ics: better a
+    // missing invite than the duplicate-calendar bug coming back.
+    if (cohortData.start_date && cohortData.session_time && "calendar_event_id" in cohortData && !cohortData.calendar_event_id) {
       icsContent = generateICS({
         title: `GovTraining Jumpstart! — ${cohortData.title || "Training Session"}`,
         description: `Your GovTraining Jumpstart! session. 4 weekly sessions.\\nCompany: ${company}\\n${cohortData.zoom_link ? `Join Zoom (same link for all 4 weeks): ${cohortData.zoom_link}` : "Zoom link will be sent separately."}`,
@@ -209,10 +215,11 @@ export async function POST(request: Request) {
     })();
 
     // Push to CRM — create customer, contact, training session, activity
+    let trainingSessionError = "";
     try {
-      await fetch(`${CRM_URL}/api/training-session`, {
+      const sessionRes = await fetch(`${CRM_URL}/api/training-session`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: crmHeaders(),
         body: JSON.stringify({
           firstName,
           lastName,
@@ -232,8 +239,10 @@ export async function POST(request: Request) {
           source: attendeeCount > 1 ? `Jumpstart Enrollment (Group of ${attendeeCount})` : "Jumpstart Enrollment",
         }),
       });
+      if (!sessionRes.ok) throw new Error(`HTTP ${sessionRes.status}`);
     } catch (err) {
       console.error("CRM training session error:", err);
+      trainingSessionError = err instanceof Error ? err.message : String(err);
     }
 
     const zoomLinkHtml = cohortData.zoom_link
@@ -321,9 +330,11 @@ export async function POST(request: Request) {
           `<li>${i + 1}. ${h(a.firstName)} ${h(a.lastName || "")} — <a href="mailto:${h(a.email)}">${h(a.email)}</a>${i === 0 ? " <em>(payer)</em>" : ""}</li>`
         ).join("");
         const enrollFailedList = enrollResults.filter(r => !r.ok);
-        const enrollNoteHtml = enrollFailedList.length
+        const enrollNoteHtml = (enrollFailedList.length
           ? `<p style="color:#c00;"><strong>⚠ Enroll failed for:</strong> ${enrollFailedList.map(f => `${h(f.email)} (${h(f.error)})`).join("; ")}. Add manually from the CRM.</p>`
-          : "";
+          : "") + (trainingSessionError
+          ? `<p style="color:#c00;"><strong>⚠ CRM training-session record failed</strong> (${h(trainingSessionError)}). Add this purchase by hand in the CRM.</p>`
+          : "");
         await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: {

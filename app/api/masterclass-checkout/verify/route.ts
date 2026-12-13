@@ -4,7 +4,7 @@ import { readChunked, escapeHtml as h } from "@/lib/stripeMeta";
 
 export const dynamic = "force-dynamic";
 
-const CRM_URL = process.env.CRM_URL || "https://services.mendsourcing.com";
+import { CRM_URL, crmHeaders } from "@/lib/crm";
 
 function getStripe() {
   return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: "2026-03-25.dahlia" });
@@ -75,10 +75,14 @@ export async function POST(request: Request) {
     //     Idempotent on stripe_session_id — answers alreadyRecorded:true on
     //     a repeat, which is how we detect a refresh that beat the stamp.
     let alreadyRecorded = false;
+    // Any CRM write that fails is listed in the internal email so the
+    // deposit can be added by hand (verify is stamped below, so a refresh
+    // will not retry).
+    const crmFailures: string[] = [];
     try {
       const depositRes = await fetch(`${CRM_URL}/api/training-cohorts/masterclass-deposit`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: crmHeaders(),
         body: JSON.stringify({
           name: `${firstName} ${lastName}`.trim() || email,
           email,
@@ -98,6 +102,7 @@ export async function POST(request: Request) {
       alreadyRecorded = Boolean(depositJson?.alreadyRecorded);
     } catch (err) {
       console.error("CRM masterclass-deposit error:", err);
+      crmFailures.push(`MasterClass deposit (${err instanceof Error ? err.message : String(err)})`);
     }
 
     if (alreadyRecorded) {
@@ -109,9 +114,9 @@ export async function POST(request: Request) {
     //     gets a row. Remove this block once /govtraining's MasterClass card
     //     has proven out.
     try {
-      await fetch(`${CRM_URL}/api/training-session`, {
+      const sessionRes = await fetch(`${CRM_URL}/api/training-session`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: crmHeaders(),
         body: JSON.stringify({
           firstName,
           lastName,
@@ -127,9 +132,19 @@ export async function POST(request: Request) {
           source: "MasterClass Enrollment",
         }),
       });
+      if (!sessionRes.ok) throw new Error(`HTTP ${sessionRes.status}`);
     } catch (err) {
       console.error("CRM training session error:", err);
+      crmFailures.push(`training session (${err instanceof Error ? err.message : String(err)})`);
     }
+    const depositFailed = crmFailures.some((f) => f.startsWith("MasterClass deposit"));
+    const crmNoteHtml = crmFailures.length
+      ? `<p style="color:#b91c1c;font-weight:bold;">⚠ CRM record FAILED: ${crmFailures.map((f) => h(f)).join("; ")}. ${
+          depositFailed
+            ? "The deposit is NOT in the CRM: add it by hand."
+            : "The deposit IS recorded; only the legacy Pending training-session row is missing. Nothing else to add."
+        }</p>`
+      : "";
 
     // 3. Send confirmation email to enrollee
     if (process.env.RESEND_API_KEY) {
@@ -211,7 +226,8 @@ export async function POST(request: Request) {
               <p><strong>Message:</strong> ${message ? h(message).replace(/\n/g, "<br/>") : "None"}</p>
               <hr/>
               <p style="color:#888;font-size:12px;">Stripe Session: ${h(sessionId)}</p>
-              <p style="color:#888;font-size:12px;">Action needed: Contact ${h(firstName)} to finalize dates. Training session created in CRM with TBD dates.</p>
+              ${crmNoteHtml}
+              <p style="color:#888;font-size:12px;">Action needed: Contact ${h(firstName)} to finalize dates.${crmFailures.length ? "" : " Training session created in CRM with TBD dates."}</p>
             `,
           }),
         });
