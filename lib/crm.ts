@@ -3,8 +3,7 @@
 // CRM_WEBSITE_SECRET has no NEXT_PUBLIC_ prefix, so Next never inlines it
 // into browser bundles. Import this file only from server code (route
 // handlers, server components). The CRM requires the header on
-// /api/training-cohorts/enroll, /masterclass-deposit and /api/training-session,
-// and returns the Zoom link + calendar id on the cohort list only when the
+// /api/training-cohorts/enroll and /masterclass-deposit, and returns the Zoom link + calendar id on the cohort list only when the
 // header is present.
 
 export const CRM_URL = process.env.CRM_URL || "https://services.mendsourcing.com";

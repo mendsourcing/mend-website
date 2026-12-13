@@ -39,7 +39,11 @@ export async function POST(request: Request) {
     const stripe = getStripe();
     const session = await stripe.checkout.sessions.retrieve(sessionId);
 
-    if (session.payment_status !== "paid") {
+    // "no_payment_required" = a 100%-off code covered it; accept only once
+    // Stripe marks the session complete.
+    const paidOrComped = session.payment_status === "paid"
+      || (session.payment_status === "no_payment_required" && session.status === "complete");
+    if (!paidOrComped) {
       return NextResponse.json({ success: false, error: "Payment not completed" }, { status: 400 });
     }
 
@@ -110,40 +114,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, alreadyVerified: true, details });
     }
 
-    // 2b. Legacy: also push to /training-session so the old Pending list still
-    //     gets a row. Remove this block once /govtraining's MasterClass card
-    //     has proven out.
-    try {
-      const sessionRes = await fetch(`${CRM_URL}/api/training-session`, {
-        method: "POST",
-        headers: crmHeaders(),
-        body: JSON.stringify({
-          firstName,
-          lastName,
-          email,
-          phone,
-          company,
-          location,
-          preferredDates,
-          message,
-          totalCost,
-          depositPaid: 500,
-          stripeSessionId: sessionId,
-          source: "MasterClass Enrollment",
-        }),
-      });
-      if (!sessionRes.ok) throw new Error(`HTTP ${sessionRes.status}`);
-    } catch (err) {
-      console.error("CRM training session error:", err);
-      crmFailures.push(`training session (${err instanceof Error ? err.message : String(err)})`);
-    }
-    const depositFailed = crmFailures.some((f) => f.startsWith("MasterClass deposit"));
+    // (The old extra call to the CRM's /api/training-session was removed
+    // 12/2026: it wrote to columns that never existed and always failed.)
     const crmNoteHtml = crmFailures.length
-      ? `<p style="color:#b91c1c;font-weight:bold;">⚠ CRM record FAILED: ${crmFailures.map((f) => h(f)).join("; ")}. ${
-          depositFailed
-            ? "The deposit is NOT in the CRM: add it by hand."
-            : "The deposit IS recorded; only the legacy Pending training-session row is missing. Nothing else to add."
-        }</p>`
+      ? `<p style="color:#b91c1c;font-weight:bold;">⚠ CRM record FAILED: ${crmFailures.map((f) => h(f)).join("; ")}. The deposit is NOT in the CRM: add it by hand.</p>`
       : "";
 
     // 3. Send confirmation email to enrollee
@@ -227,7 +201,7 @@ export async function POST(request: Request) {
               <hr/>
               <p style="color:#888;font-size:12px;">Stripe Session: ${h(sessionId)}</p>
               ${crmNoteHtml}
-              <p style="color:#888;font-size:12px;">Action needed: Contact ${h(firstName)} to finalize dates.${crmFailures.length ? "" : " Training session created in CRM with TBD dates."}</p>
+              <p style="color:#888;font-size:12px;">Action needed: Contact ${h(firstName)} to finalize dates.${crmFailures.length ? "" : " Deposit recorded in the CRM (/govtraining, MasterClass Deposits)."}</p>
             `,
           }),
         });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { MESSAGE_MAX, clampMeta, putChunked, type StripeMeta } from "@/lib/stripeMeta";
+import { CRM_URL } from "@/lib/crm";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,49 @@ function isValidEmail(s: unknown): s is string {
 
 function isNonEmptyString(s: unknown): s is string {
   return typeof s === "string" && s.trim().length > 0;
+}
+
+type PublicCohort = { id: number; program?: string; max_seats?: number; seats_taken?: number };
+
+// Returns a buyer-facing reason to stop, or null to continue. Any CRM
+// problem (timeout, non-200, unexpected shape) returns null: never block a
+// sale because the CRM hiccuped.
+async function checkCohortOpen(cohortNum: number, attendeeCount: number): Promise<string | null> {
+  let list: unknown;
+  try {
+    const res = await fetch(`${CRM_URL}/api/training-cohorts?status=open&program=jumpstart`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) {
+      console.warn("Cohort check skipped: CRM returned HTTP", res.status);
+      return null;
+    }
+    list = await res.json();
+  } catch (err) {
+    console.warn("Cohort check skipped: CRM unreachable", err);
+    return null;
+  }
+  if (!Array.isArray(list)) {
+    console.warn("Cohort check skipped: unexpected CRM reply");
+    return null;
+  }
+  const cohort = (list as PublicCohort[]).find((c) => Number(c.id) === cohortNum);
+  if (!cohort) {
+    return "That start date is no longer open. Refresh the page and pick another date.";
+  }
+  const max = Number(cohort.max_seats);
+  const taken = Number(cohort.seats_taken);
+  if (Number.isFinite(max) && Number.isFinite(taken)) {
+    const left = Math.max(0, max - taken);
+    if (left === 0) {
+      return "That start date just filled up. Refresh the page and pick another date.";
+    }
+    if (attendeeCount > left) {
+      return `Only ${left} seat${left === 1 ? "" : "s"} left in that cohort. Lower the number of attendees or pick another date.`;
+    }
+  }
+  return null;
 }
 
 export async function POST(request: Request) {
@@ -87,6 +131,22 @@ export async function POST(request: Request) {
     if (a.firstName.length > NAME_MAX || (a.lastName || "").length > NAME_MAX) {
       return NextResponse.json({ error: `Attendee ${i + 2}'s name is too long (max ${NAME_MAX} characters).` }, { status: 400 });
     }
+  }
+
+  // Re-check the chosen cohort against the CRM's live public list BEFORE the
+  // buyer pays. The page already hides closed/full dates, but a tab left
+  // open can be stale (cohort closed, hidden or filled since it loaded).
+  // Fails OPEN: if the CRM is slow or errors, checkout continues as before
+  // (verify flags anything odd in the internal email). No cohort chosen =
+  // the "we'll coordinate dates" path, unchanged.
+  const cohortRaw = cohortId === null || cohortId === undefined ? "" : String(cohortId).trim();
+  if (cohortRaw) {
+    const cohortNum = Number(cohortRaw);
+    if (!Number.isInteger(cohortNum) || cohortNum <= 0) {
+      return NextResponse.json({ error: "Please pick a start date from the list." }, { status: 400 });
+    }
+    const blocked = await checkCohortOpen(cohortNum, attendeeCount);
+    if (blocked) return NextResponse.json({ error: blocked }, { status: 409 });
   }
 
   const totalCents = PRICE_FIRST_CENTS + (attendeeCount - 1) * PRICE_ADDITIONAL_CENTS;

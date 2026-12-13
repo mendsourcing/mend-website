@@ -43,7 +43,11 @@ export async function POST(request: Request) {
       expand: ["total_details", "discounts.promotion_code"],
     });
 
-    if (session.payment_status !== "paid") {
+    // "no_payment_required" = a 100%-off code covered the whole order; only
+    // accept it once Stripe marks the session complete.
+    const paidOrComped = session.payment_status === "paid"
+      || (session.payment_status === "no_payment_required" && session.status === "complete");
+    if (!paidOrComped) {
       return NextResponse.json({ success: false, error: "Payment not completed" }, { status: 400 });
     }
 
@@ -147,7 +151,7 @@ export async function POST(request: Request) {
     const alreadyProcessed = enrollResults.length > 0 && enrollResults.every((r) => r.ok && r.alreadyEnrolled);
 
     // Fetch cohort details for Zoom link and time
-    let cohortData: { session_time?: string; zoom_link?: string; start_date?: string; title?: string; session_dates?: string[] | null; calendar_event_id?: string | null } = {};
+    let cohortData: { session_time?: string; zoom_link?: string; start_date?: string; title?: string; session_dates?: string[] | null; calendar_event_id?: string | null; status?: string; max_seats?: number; seats_taken?: number; program?: string } = {};
     if (cohortId) {
       try {
         // With the website secret the CRM returns every cohort (even one
@@ -161,6 +165,20 @@ export async function POST(request: Request) {
       } catch { /* ignore */ }
     }
     details.cohortTitle = cohortData.title || "";
+
+    // Paid already, so never refuse here. Just tell Tristan right away if the
+    // cohort was closed, over capacity or not a Jumpstart cohort, so he can
+    // keep, move or refund before class instead of finding out on Zoom.
+    // Only when the CRM actually answered (status present), so a CRM hiccup
+    // never raises a false alarm.
+    const cohortWarnings: string[] = [];
+    if (cohortId && cohortData.status) {
+      if (cohortData.status !== "open") cohortWarnings.push(`cohort is marked "${cohortData.status}"`);
+      if (cohortData.program && cohortData.program !== "jumpstart") cohortWarnings.push(`cohort is a ${cohortData.program} cohort, not Jumpstart`);
+      if (typeof cohortData.max_seats === "number" && typeof cohortData.seats_taken === "number" && cohortData.seats_taken > cohortData.max_seats) {
+        cohortWarnings.push(`cohort is over capacity (${cohortData.seats_taken} of ${cohortData.max_seats} seats)`);
+      }
+    }
 
     if (alreadyProcessed) {
       await markVerified(stripe, sessionId, details.cohortTitle);
@@ -214,36 +232,9 @@ export async function POST(request: Request) {
       }).join("");
     })();
 
-    // Push to CRM — create customer, contact, training session, activity
-    let trainingSessionError = "";
-    try {
-      const sessionRes = await fetch(`${CRM_URL}/api/training-session`, {
-        method: "POST",
-        headers: crmHeaders(),
-        body: JSON.stringify({
-          firstName,
-          lastName,
-          email,
-          phone,
-          company,
-          location: "Virtual (Zoom)",
-          preferredDates,
-          message: attendeeCount > 1
-            ? `${message ? message + "\n\n" : ""}Group booking — ${attendeeCount} attendees total. Additional attendees: ${additionalAttendees.map(a => `${a.firstName} ${a.lastName || ""} <${a.email}>`).join("; ")}`
-            : message,
-          totalCost: totalAmountCents / 100,
-          depositPaid: totalAmountCents / 100,
-          couponCode: promoCodeUsed || null,
-          discountAmount: discountCents / 100,
-          stripeSessionId: sessionId,
-          source: attendeeCount > 1 ? `Jumpstart Enrollment (Group of ${attendeeCount})` : "Jumpstart Enrollment",
-        }),
-      });
-      if (!sessionRes.ok) throw new Error(`HTTP ${sessionRes.status}`);
-    } catch (err) {
-      console.error("CRM training session error:", err);
-      trainingSessionError = err instanceof Error ? err.message : String(err);
-    }
+    // (The old extra call to the CRM's /api/training-session was removed
+    // 12/2026: it wrote to columns that never existed and failed on every
+    // sale since 04/2026. The enroll call above is the real CRM record.)
 
     const zoomLinkHtml = cohortData.zoom_link
       ? `<a href="${h(cohortData.zoom_link)}" style="color:#03ACED;">${h(cohortData.zoom_link)}</a>`
@@ -332,8 +323,10 @@ export async function POST(request: Request) {
         const enrollFailedList = enrollResults.filter(r => !r.ok);
         const enrollNoteHtml = (enrollFailedList.length
           ? `<p style="color:#c00;"><strong>⚠ Enroll failed for:</strong> ${enrollFailedList.map(f => `${h(f.email)} (${h(f.error)})`).join("; ")}. Add manually from the CRM.</p>`
-          : "") + (trainingSessionError
-          ? `<p style="color:#c00;"><strong>⚠ CRM training-session record failed</strong> (${h(trainingSessionError)}). Add this purchase by hand in the CRM.</p>`
+          : "") + (!cohortId
+          ? `<p style="color:#c00;"><strong>⚠ No cohort picked:</strong> add this buyer to a cohort in the CRM.</p>`
+          : "") + (cohortWarnings.length
+          ? `<p style="color:#c00;"><strong>⚠ CHECK COHORT:</strong> ${cohortWarnings.map((w) => h(w)).join("; ")}. Keep, move or refund before class.</p>`
           : "");
         await fetch("https://api.resend.com/emails", {
           method: "POST",
@@ -345,7 +338,7 @@ export async function POST(request: Request) {
             from: "MeND Website <sales@mendsourcing.com>",
             to: ["sales@mendsourcing.com"],
             bcc: ["tristan@mendsourcing.com"],
-            subject: `🎉 NEW Jumpstart! Enrollment — ${firstName} ${lastName} (${company})${attendeeCount > 1 ? ` — group of ${attendeeCount}` : ""}`,
+            subject: `${cohortWarnings.length ? "⚠ CHECK COHORT — " : ""}🎉 NEW Jumpstart! Enrollment — ${firstName} ${lastName} (${company})${attendeeCount > 1 ? ` — group of ${attendeeCount}` : ""}`,
             html: `
               <h2>New Jumpstart! Enrollment</h2>
               <p><strong>Payer:</strong> ${h(firstName)} ${h(lastName)}</p>
