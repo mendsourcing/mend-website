@@ -247,7 +247,9 @@ export async function POST(request: Request) {
       if (!process.env.RESEND_API_KEY) return;
       const displayName = a.firstName || a.email;
       const payerLine = isPayer
-        ? `<p>Your <strong>$${(totalAmountCents / 100).toFixed(0)} payment</strong> has been received${attendeeCount > 1 ? ` for ${attendeeCount} attendees` : ""}. You're officially enrolled in GovTraining Jumpstart!.</p>`
+        ? (totalAmountCents === 0
+          ? `<p>Your enrollment is confirmed${attendeeCount > 1 ? ` for ${attendeeCount} attendees` : ""} (no payment due). You're officially enrolled in GovTraining Jumpstart!.</p>`
+          : `<p>Your <strong>$${(totalAmountCents / 100).toFixed(0)} payment</strong> has been received${attendeeCount > 1 ? ` for ${attendeeCount} attendees` : ""}. You're officially enrolled in GovTraining Jumpstart!.</p>`)
         : `<p>You've been enrolled in GovTraining Jumpstart! by <strong>${h(firstName)} ${h(lastName)}</strong> at <strong>${h(company)}</strong>. Everything you need is below.</p>`;
       try {
         await fetch("https://api.resend.com/emails", {
@@ -324,7 +326,7 @@ export async function POST(request: Request) {
         const enrollNoteHtml = (enrollFailedList.length
           ? `<p style="color:#c00;"><strong>⚠ Enroll failed for:</strong> ${enrollFailedList.map(f => `${h(f.email)} (${h(f.error)})`).join("; ")}. Add manually from the CRM.</p>`
           : "") + (!cohortId
-          ? `<p style="color:#c00;"><strong>⚠ No cohort picked:</strong> add this buyer to a cohort in the CRM.</p>`
+          ? `<p style="color:#c00;"><strong>⚠ No cohort picked:</strong> this buyer is NOT in the CRM yet. Add them by hand (GovTraining, Add Enrollee Manually) once their cohort exists.</p>`
           : "") + (cohortWarnings.length
           ? `<p style="color:#c00;"><strong>⚠ CHECK COHORT:</strong> ${cohortWarnings.map((w) => h(w)).join("; ")}. Keep, move or refund before class.</p>`
           : "");
