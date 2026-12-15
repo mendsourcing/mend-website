@@ -53,6 +53,7 @@ function perkGroups(rank: number, sentAt: number): Array<{ heading: string; perk
     { title: "Priority replies to your comments" },
     { title: "Archived Training Replays", detail: "Replays of the member Q&As and Deep Dives, twice a month." },
     { title: "Loyalty badges and custom emoji" },
+    { title: "14-Day GovScraper Pro Trial", trialSteps: true },
   ];
   const sneaky: Perk[] = [
     {
@@ -64,7 +65,6 @@ function perkGroups(rank: number, sentAt: number): Array<{ heading: string; perk
     { title: "Live Q&A replays", detail: "Posted as members only videos on YouTube." },
     { title: "Templates and Resources", detail: "The link is in the members posts on YouTube." },
     { title: "Beta Feature Previews" },
-    { title: "14-Day GovScraper Pro Trial", trialSteps: true },
   ];
   const warRoom: Perk[] = [
     {
