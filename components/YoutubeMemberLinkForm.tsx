@@ -183,7 +183,7 @@ export default function YoutubeMemberLinkForm() {
       <div ref={thanksRef} tabIndex={-1} className="bg-[#0c0f13] border border-[#03ACED]/30 rounded-2xl p-6 sm:p-8 scroll-mt-24 focus:outline-none">
         <p className="text-xl font-bold text-white mb-2">Thank you. We have your details.</p>
         <p className="text-[#bbb] text-sm leading-relaxed mb-5">
-          We are matching your @handle to our YouTube member list. A person does this by hand.
+          We are matching your @handle to our YouTube member list.
         </p>
         {picked && (
           <>

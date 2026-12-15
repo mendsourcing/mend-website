@@ -17,7 +17,7 @@ const WELCOME_VIDEO_ID = "";
 
 const steps = [
   { title: "Tell us who you are", desc: "Your name, email, level and the @handle you joined with on YouTube. Four boxes. The rest is optional." },
-  { title: "We match your handle", desc: "We check it against our YouTube member list. A person does this by hand." },
+  { title: "We match your handle", desc: "We check it against our YouTube member list." },
   { title: "We can reach you", desc: "Your perks keep showing up in the members posts on YouTube. With your email we can also set up the things we do by hand, like the extra GovScraper trial days." },
 ];
 
