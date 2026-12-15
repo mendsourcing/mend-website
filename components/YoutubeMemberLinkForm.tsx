@@ -7,7 +7,8 @@
  * LeadCaptureForm and /api/lead).
  *
  * 4 required boxes (name, email, @handle, level) and
- * 7 optional ones (company, phone, CAGE, what they sell, first bid yes/no,
+ * 8 optional ones (company, phone, CAGE, what they sell, first bid yes/no,
+ * packaging and labeling yes/no,
  * GovScraper email address, Weekly MeND tick).
  *
  * The CRM answers { ok: true } whether or not the handle is on the member
@@ -99,6 +100,7 @@ export default function YoutubeMemberLinkForm() {
   const [cage, setCage] = useState("");
   const [sells, setSells] = useState("");
   const [firstBid, setFirstBid] = useState<FirstBid>("");
+  const [selfPacking, setSelfPacking] = useState<FirstBid>("");
   const [govscraperEmail, setGovscraperEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [websiteUrl, setWebsiteUrl] = useState(""); // honeypot: people never see or fill this
@@ -143,6 +145,7 @@ export default function YoutubeMemberLinkForm() {
           cage_code: cageClean || undefined,
           sells: sells.trim() || undefined,
           first_bid: firstBid || undefined,
+          self_packing: selfPacking || undefined,
           govscraper_email: gsEmail || undefined,
           consent,
           website_url: websiteUrl,
@@ -240,6 +243,20 @@ export default function YoutubeMemberLinkForm() {
     );
   }
 
+  const packButton = (value: "yes" | "no", text: string) => (
+    <button
+      type="button"
+      aria-pressed={selfPacking === value}
+      onClick={() => setSelfPacking(selfPacking === value ? "" : value)}
+      className={`flex-1 rounded-lg border px-4 py-3 text-sm font-semibold transition-colors ${
+        selfPacking === value
+          ? "border-[#03ACED] bg-[#03ACED]/20 text-white"
+          : "border-white/15 bg-white/[0.08] text-[#bbb] hover:border-white/30"
+      }`}
+    >
+      {text}
+    </button>
+  );
   const bidButton = (value: "yes" | "no", text: string) => (
     <button
       type="button"
@@ -331,6 +348,13 @@ export default function YoutubeMemberLinkForm() {
         <div className="flex gap-3">
           {bidButton("yes", "Yes")}
           {bidButton("no", "Not yet")}
+        </div>
+      </div>
+      <div role="group" aria-labelledby="ytm-pack-label">
+        <p id="ytm-pack-label" className={labelClass}>Do you handle packaging and labeling yourself? {optionalTag}</p>
+        <div className="flex gap-3">
+          {packButton("yes", "Yes")}
+          {packButton("no", "No")}
         </div>
       </div>
       <label className="flex items-start gap-3 cursor-pointer pt-1">

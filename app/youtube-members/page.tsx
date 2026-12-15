@@ -10,8 +10,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
 };
 
+// The welcome video for channel members. Paste the YouTube video id here
+// (the part after "v=" in the link) when the video is up. Empty = the
+// "coming soon" box is shown in its place.
+const WELCOME_VIDEO_ID = "";
+
 const steps = [
-  { title: "Tell us who you are", desc: "Your name, email, level and the @handle you joined with on YouTube. Five boxes. The rest is optional." },
+  { title: "Tell us who you are", desc: "Your name, email, level and the @handle you joined with on YouTube. Four boxes. The rest is optional." },
   { title: "We match your handle", desc: "We check it against our YouTube member list. A person does this by hand." },
   { title: "We can reach you", desc: "Your perks keep showing up in the members posts on YouTube. With your email we can also set up the things we do by hand, like the extra GovScraper trial days." },
 ];
@@ -35,6 +40,26 @@ export default function YoutubeMembersPage() {
             <p className="text-sm text-[#03ACED] font-semibold">
               It takes under a minute. You only need to do it once.
             </p>
+            <div className="mt-8 aspect-video w-full overflow-hidden rounded-2xl border border-white/15 bg-white/[0.04]">
+              {WELCOME_VIDEO_ID ? (
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${WELCOME_VIDEO_ID}?rel=0`}
+                  title="Welcome to the MeND YouTube War Room"
+                  loading="lazy"
+                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  className="h-full w-full"
+                />
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full border border-[#03ACED]/50 bg-[#03ACED]/15">
+                    <span className="ml-1 block h-0 w-0 border-y-[9px] border-l-[15px] border-y-transparent border-l-[#03ACED]" />
+                  </span>
+                  <p className="font-bold text-white">Welcome to the YouTube War Room</p>
+                  <p className="text-sm text-[#999]">A short welcome video from Tristan is coming soon.</p>
+                </div>
+              )}
+            </div>
           </div>
           {/* On a phone the form comes right after the intro, before the steps. */}
           <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2 rounded-2xl border border-[#03ACED]/30 shadow-[0_0_40px_rgba(3,172,237,0.15)] overflow-hidden">
