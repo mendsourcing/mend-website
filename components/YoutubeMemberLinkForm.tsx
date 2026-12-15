@@ -6,7 +6,7 @@
  * straight to the CRM's public claim endpoint (same style as
  * LeadCaptureForm and /api/lead).
  *
- * 5 required boxes (first name, last name, email, @handle, level) and
+ * 4 required boxes (name, email, @handle, level) and
  * 7 optional ones (company, phone, CAGE, what they sell, first bid yes/no,
  * GovScraper signup email, Weekly MeND tick).
  *
@@ -32,7 +32,7 @@ const HELP_EMAIL = "tristan@mendsourcing.com";
 // First calls channel members are invited to. The "first one" lines are
 // shown only until that day has passed (Pacific time, end of the call).
 const FIRST_QA_CALL = { label: "Friday 01/22/2027", until: Date.UTC(2027, 0, 22, 19, 0) };
-const FIRST_WAR_ROOM = { label: "Friday 01/29/2027", until: Date.UTC(2027, 0, 29, 21, 0) };
+const FIRST_WAR_ROOM = { label: "Friday 01/01/2027", until: Date.UTC(2027, 0, 1, 21, 0) };
 
 type Level = "insider" | "sneaky_access" | "war_room";
 type FirstBid = "" | "yes" | "no";
@@ -69,7 +69,7 @@ function perkGroups(rank: number, sentAt: number): Array<{ heading: string; perk
     {
       title: "War Room Session",
       detail:
-        "Monthly on Zoom, the last Friday of the month at 12:00 PM PT." +
+        "Monthly on Zoom, the first Friday of the month at 12:00 PM PT." +
         (sentAt < FIRST_WAR_ROOM.until ? ` The first one is ${FIRST_WAR_ROOM.label}.` : "") +
         " The details go out in a War Room members post a week ahead.",
     },
@@ -90,8 +90,7 @@ const helpClass = "text-[11px] text-white/40 mt-1.5 leading-relaxed";
 const optionalTag = <span className="ml-1 font-normal normal-case tracking-normal text-white/35">(optional)</span>;
 
 export default function YoutubeMemberLinkForm() {
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [handle, setHandle] = useState("");
   const [level, setLevel] = useState<Level | "">("");
@@ -137,8 +136,7 @@ export default function YoutubeMemberLinkForm() {
         body: JSON.stringify({
           email: email.trim(),
           handle: handle.trim(),
-          first_name: firstName.trim(),
-          last_name: lastName.trim(),
+          name: fullName.trim(),
           level,
           company: company.trim() || undefined,
           phone: phone.trim() || undefined,
@@ -271,18 +269,12 @@ export default function YoutubeMemberLinkForm() {
       />
 
       <p className="text-xs text-white/50 leading-relaxed">
-        The first 5 boxes are needed. Everything after that is optional.
+        The first 4 boxes are needed. Everything after that is optional.
       </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="ytm-first" className={labelClass}>First name</label>
-          <input id="ytm-first" value={firstName} onChange={(e) => setFirstName(e.target.value)} required maxLength={60} autoComplete="given-name" placeholder="First name" className={inputClass} />
-        </div>
-        <div>
-          <label htmlFor="ytm-last" className={labelClass}>Last name</label>
-          <input id="ytm-last" value={lastName} onChange={(e) => setLastName(e.target.value)} required maxLength={60} autoComplete="family-name" placeholder="Last name" className={inputClass} />
-        </div>
+      <div>
+        <label htmlFor="ytm-name" className={labelClass}>Name</label>
+        <input id="ytm-name" value={fullName} onChange={(e) => setFullName(e.target.value)} required maxLength={120} autoComplete="name" placeholder="Your name" className={inputClass} />
       </div>
       <div>
         <label htmlFor="ytm-email" className={labelClass}>Email</label>
