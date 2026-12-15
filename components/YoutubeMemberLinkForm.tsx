@@ -57,12 +57,12 @@ function perkGroups(rank: number, sentAt: number): Array<{ heading: string; perk
   ];
   const sneaky: Perk[] = [
     {
-      title: "Live Q&A on Zoom, twice a month",
+      title: "Two live calls a month on Zoom",
       detail:
-        "2nd and 4th Friday at 10:00 AM PT. The Zoom link goes in a members post a week before each call." +
-        (sentAt < FIRST_QA_CALL.until ? ` The first call for channel members is ${FIRST_QA_CALL.label}.` : ""),
+        "Live Q&A on the 2nd Friday and Deep Dive on the 4th Friday, both at 10:00 AM PT. The Zoom links are in your welcome email and in a members post a week before each call." +
+        (sentAt < FIRST_QA_CALL.until ? ` The first call for channel members is the Deep Dive on ${FIRST_QA_CALL.label}.` : ""),
     },
-    { title: "Live Q&A replays", detail: "Posted as members only videos on YouTube." },
+    { title: "Live Q&A and Deep Dive replays", detail: "Posted as members only videos on YouTube." },
     { title: "Templates and Resources", detail: "The link is in the members posts on YouTube." },
     { title: "Beta Feature Previews" },
   ];
