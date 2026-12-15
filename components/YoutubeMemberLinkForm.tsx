@@ -75,7 +75,7 @@ function perkGroups(rank: number, sentAt: number): Array<{ heading: string; perk
         " We go through real RFQs live on the call. The Zoom link is in your welcome email.",
     },
     { title: "$49.99 off GovTraining", detail: "The code is in the War Room members posts. Use it at checkout on mendsourcing.com/jumpstart." },
-    { title: "GovPacking member pricing", detail: "Say you are a War Room member when you ask for a packaging quote." },
+    { title: "Up to 20% off GovPacking", detail: "For War Room members who are also GovScraper members. Say you are a War Room member when you ask for a packaging quote." },
   ];
   const groups: Array<{ heading: string; perks: Perk[] }> = [];
   if (rank >= 3) groups.push({ heading: "War Room", perks: warRoom });
