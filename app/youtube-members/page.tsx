@@ -18,7 +18,7 @@ const WELCOME_VIDEO_ID = "";
 const steps = [
   { title: "Tell us who you are", desc: "Your name, email, level and the @handle you joined with on YouTube. Four boxes. The rest is optional." },
   { title: "We match your handle", desc: "We check it against our YouTube member list." },
-  { title: "We can reach you", desc: "Your perks keep showing up in the members posts on YouTube. With your email we can also set up the things we do by hand, like the extra GovScraper trial days." },
+  { title: "We can reach you", desc: "Your perks keep showing up in the members posts on YouTube. With your email we can also set up extras for you, like the extra GovScraper trial days." },
 ];
 
 export default function YoutubeMembersPage() {
@@ -44,7 +44,7 @@ export default function YoutubeMembersPage() {
               {WELCOME_VIDEO_ID ? (
                 <iframe
                   src={`https://www.youtube-nocookie.com/embed/${WELCOME_VIDEO_ID}?rel=0`}
-                  title="Welcome to the MeND YouTube War Room"
+                  title="Welcome, YouTube Member"
                   loading="lazy"
                   allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
@@ -55,7 +55,7 @@ export default function YoutubeMembersPage() {
                   <span className="flex h-14 w-14 items-center justify-center rounded-full border border-[#03ACED]/50 bg-[#03ACED]/15">
                     <span className="ml-1 block h-0 w-0 border-y-[9px] border-l-[15px] border-y-transparent border-l-[#03ACED]" />
                   </span>
-                  <p className="font-bold text-white">Welcome to the YouTube War Room</p>
+                  <p className="font-bold text-white">Welcome, YouTube Member</p>
                   <p className="text-sm text-[#999]">A short welcome video from Tristan is coming soon.</p>
                 </div>
               )}

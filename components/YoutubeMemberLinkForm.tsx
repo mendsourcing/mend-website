@@ -219,7 +219,7 @@ export default function YoutubeMemberLinkForm() {
                                 </>
                               )}
                             </li>
-                            <li>Tristan adds 7 more days by hand. That makes 14.</li>
+                            <li>We add 7 more days. That makes 14.</li>
                           </ol>
                         )}
                       </div>
