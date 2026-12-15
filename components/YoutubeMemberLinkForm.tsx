@@ -72,7 +72,7 @@ function perkGroups(rank: number, sentAt: number): Array<{ heading: string; perk
       detail:
         "Monthly on Zoom, the first Friday of the month at 12:00 PM PT." +
         (sentAt < FIRST_WAR_ROOM.until ? ` The first one is ${FIRST_WAR_ROOM.label}.` : "") +
-        " The details go out in a War Room members post a week ahead.",
+        " We go through real RFQs live on the call. The Zoom link is in your welcome email.",
     },
     { title: "$49.99 off GovTraining", detail: "The code is in the War Room members posts. Use it at checkout on mendsourcing.com/jumpstart." },
     { title: "GovPacking member pricing", detail: "Say you are a War Room member when you ask for a packaging quote." },
