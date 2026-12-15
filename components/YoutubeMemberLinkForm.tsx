@@ -33,7 +33,7 @@ const HELP_EMAIL = "tristan@mendsourcing.com";
 // First calls channel members are invited to. The "first one" lines are
 // shown only until that day has passed (Pacific time, end of the call).
 const FIRST_QA_CALL = { label: "Friday 01/22/2027", until: Date.UTC(2027, 0, 22, 19, 0) };
-const FIRST_WAR_ROOM = { label: "Friday 01/01/2027", until: Date.UTC(2027, 0, 1, 21, 0) };
+const FIRST_WAR_ROOM = { label: "Friday 01/08/2027", until: Date.UTC(2027, 0, 8, 21, 0) };
 
 type Level = "insider" | "sneaky_access" | "war_room";
 type FirstBid = "" | "yes" | "no";
