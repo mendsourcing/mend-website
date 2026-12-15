@@ -8,7 +8,7 @@
  *
  * 4 required boxes (name, email, @handle, level) and
  * 7 optional ones (company, phone, CAGE, what they sell, first bid yes/no,
- * GovScraper signup email, Weekly MeND tick).
+ * GovScraper email address, Weekly MeND tick).
  *
  * The CRM answers { ok: true } whether or not the handle is on the member
  * list, so the thank-you text never says "you are a member" and never
@@ -302,9 +302,8 @@ export default function YoutubeMemberLinkForm() {
       </div>
 
       <div>
-        <label htmlFor="ytm-gs-email" className={labelClass}>GovScraper signup email {optionalTag}</label>
-        <input id="ytm-gs-email" type="email" inputMode="email" value={govscraperEmail} onChange={(e) => setGovscraperEmail(e.target.value)} maxLength={254} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="The email on your GovScraper trial" className={inputClass} />
-        <p className={helpClass}>Only if you started a GovScraper trial. We need it to add the extra 7 trial days that come with Sneaky Access and War Room.</p>
+        <label htmlFor="ytm-gs-email" className={labelClass}>GovScraper email address {optionalTag}</label>
+        <input id="ytm-gs-email" type="email" inputMode="email" value={govscraperEmail} onChange={(e) => setGovscraperEmail(e.target.value)} maxLength={254} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Your GovScraper email address" className={inputClass} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
