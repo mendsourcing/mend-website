@@ -145,7 +145,6 @@ export default function FederalPage() {
         name: "MeND Sourcing Solutions",
         url: "https://mendsourcing.com",
         logo: "https://mendsourcing.com/favicon-mend.png",
-        sameAs: ["https://www.linkedin.com/company/mend-sourcing-solutions"],
       },
       {
         "@type": "WebPage",
