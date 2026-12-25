@@ -127,7 +127,7 @@ export default function DefenseContractingClient({ initialStats }: { initialStat
           <Reveal direction="up" delay={160} className="flex items-center gap-2 mb-12">
             <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
             <span className="text-sm text-green-400/90 font-medium">
-              Live numbers — updated daily as of {new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+              Live numbers — updated daily as of {new Date(gp.lastSynced).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles" })}
             </span>
           </Reveal>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
